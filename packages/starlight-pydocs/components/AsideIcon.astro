@@ -9,6 +9,7 @@ import type { AdmonitionKind } from '../lib/render.ts';
 
 interface Props {
   kind: AdmonitionKind;
+  class?: string;
 }
 
 const PATHS: Record<AdmonitionKind, string> = {
@@ -24,7 +25,7 @@ const { kind } = Astro.props;
 ---
 
 <svg
-  class="pyd-aside-icon"
+  class={Astro.props.class ?? 'pyd-aside-icon'}
   aria-hidden="true"
   width="16"
   height="16"

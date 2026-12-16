@@ -50,7 +50,8 @@ own. [Configuration → Member selection](https://ewels.github.io/starlight-pydo
 
 - Set `docstringStyle` (`google`, `numpy`, `sphinx` or `auto`).
   [Docstring styles](https://ewels.github.io/starlight-pydocs/guides/docstring-styles/)
-- Add Sphinx inventories so annotations link to Python and to other projects.
+- The Python standard library links by default. Add Sphinx inventories so
+  annotations link to other projects.
   [Cross-references](https://ewels.github.io/starlight-pydocs/guides/cross-references/)
 - Add source links to the repository.
   [Source links](https://ewels.github.io/starlight-pydocs/guides/source-links/)
@@ -74,7 +75,8 @@ work together with no pydocs option.
 
 Run `astro build` and read the `[starlight-pydocs]` lines in the log, and any
 starlight-codeblocks warnings. Warnings passed through from Griffe
-(`griffe: WARNING …`) point at docstrings worth fixing. Any other warning
-usually means something is missing from the output, such as uncoloured
+(`griffe: WARNING …`) point at docstrings worth fixing. Warnings from older
+version refs are not worth fixing, so they show only with `--verbose`. Any other
+warning usually means something is missing from the output, such as uncoloured
 signatures. Then open a generated page from `astro preview` and check that
 signatures are coloured and annotation links resolve.

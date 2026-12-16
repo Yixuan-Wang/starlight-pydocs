@@ -123,6 +123,18 @@ async function canRun(
 }
 
 /**
+ * True when the package reads a dump generated elsewhere, so the docs host needs
+ * no Python at all. An explicit `runner.command` still wins over it: the user
+ * knows their environment best.
+ */
+export function usesSourceDump(
+  pkg: PydocsPackageConfig,
+  config: PydocsConfig,
+): pkg is PydocsPackageConfig & { source: NonNullable<PydocsPackageConfig['source']> } {
+  return config.runner.command === undefined && pkg.source !== undefined;
+}
+
+/**
  * Pick an extraction strategy, run it if needed, and return the dump path.
  *
  * Nothing is re-extracted when the cache key still matches, so repeated builds
@@ -135,10 +147,7 @@ export async function resolveExtraction(
 ): Promise<ExtractionResult> {
   const logger = context.logger ?? silentLogger;
 
-  // A dump generated elsewhere, so the docs host needs no Python at all. An
-  // explicit `runner.command` still wins over it: the user knows their
-  // environment best, which is why the launcher is resolved first.
-  if (config.runner.command === undefined && pkg.source !== undefined) {
+  if (usesSourceDump(pkg, config)) {
     if (pkg.source.kind === 'file') {
       if (!(await fileExists(pkg.source.path))) {
         throw new PydocsError(
@@ -232,17 +241,25 @@ export interface RunGriffeOptions {
   /** What is being extracted, for log lines and error messages. */
   describe: string;
   context: ExtractionContext;
+  /** Log griffe's warnings at debug, not warn: nobody can fix a docstring in a released ref. */
+  quiet?: boolean | undefined;
 }
 
-/** Run griffe into a cache location, unless the dump is already there. */
-export async function runGriffe(options: RunGriffeOptions): Promise<{ dumpPath: string; fromCache: boolean }> {
+/**
+ * Run griffe into a cache location, unless the dump is already there.
+ *
+ * @returns Where the dump is, and how many warnings griffe printed (0 for a cached dump).
+ */
+export async function runGriffe(
+  options: RunGriffeOptions,
+): Promise<{ dumpPath: string; fromCache: boolean; warnings: number }> {
   const { context, launcher, location, pkg } = options;
   const logger = context.logger ?? silentLogger;
   const execFileImpl = context.execFileImpl ?? defaultExecFile;
 
   if (await fileExists(location.dumpPath)) {
     logger.debug(`reusing cached dump for ${options.describe}: ${location.dumpPath}`);
-    return { dumpPath: location.dumpPath, fromCache: true };
+    return { dumpPath: location.dumpPath, fromCache: true, warnings: 0 };
   }
 
   await fs.mkdir(location.directory, { recursive: true });
@@ -250,12 +267,16 @@ export async function runGriffe(options: RunGriffeOptions): Promise<{ dumpPath: 
   const command = launcher.argv(buildGriffeArgs(pkg, temporary));
 
   logger.debug(`extracting ${options.describe}: ${[command.file, ...command.args].join(' ')}`);
+  let warnings = 0;
   try {
     const { stderr } = await execFileImpl(command.file, command.args, { cwd: context.cwd });
     // Griffe logs progress and unresolved-name warnings to stderr; surface them
     // without failing the build.
     for (const line of stderr.split('\n')) {
-      if (line.trim().startsWith('WARNING')) logger.warn(`griffe: ${line.trim()}`);
+      if (!line.trim().startsWith('WARNING')) continue;
+      warnings += 1;
+      if (options.quiet === true) logger.debug(`griffe: ${line.trim()}`);
+      else logger.warn(`griffe: ${line.trim()}`);
     }
   } catch (cause) {
     await fs.rm(temporary, { force: true });
@@ -275,7 +296,7 @@ export async function runGriffe(options: RunGriffeOptions): Promise<{ dumpPath: 
     );
   }
   await fs.rename(temporary, location.dumpPath);
-  return { dumpPath: location.dumpPath, fromCache: false };
+  return { dumpPath: location.dumpPath, fromCache: false, warnings };
 }
 
 /** The real process runner, exported so sibling modules share one default. */

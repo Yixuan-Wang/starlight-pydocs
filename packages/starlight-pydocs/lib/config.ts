@@ -7,8 +7,8 @@
 
 import path from 'node:path';
 
-import { configError, PydocsError } from './errors.ts';
-import { isUnderBase, stripLeadingAndTrailingSlashes } from './paths.ts';
+import { configError, errorMessage, PydocsError } from './errors.ts';
+import { isUnderBase, PYTHON_DOCS_BASE, stripLeadingAndTrailingSlashes } from './paths.ts';
 
 /** Docstring flavour passed to `griffe dump -d`. */
 export type DocstringStyle = 'google' | 'numpy' | 'sphinx' | 'auto';
@@ -134,15 +134,26 @@ export interface PydocsVersionRefInput {
   label: string;
 }
 
-/** Where the "added in" badges come from. */
-export interface PydocsVersionsInput {
-  /**
-   * Refs to extract and compare against, **oldest first**. The package's current
-   * source is the newest version implicitly, so it is not listed. An object
-   * present in the oldest ref gets no badge: pre-history is noise.
-   */
-  refs: PydocsVersionRefInput[];
-}
+/** Where the "added in" badges come from: set either `refs` or `tags`. */
+export type PydocsVersionsInput =
+  | {
+      /**
+       * Refs to extract and compare against, **oldest first**. The package's current
+       * source is the newest version implicitly, so it is not listed. An object
+       * present in the oldest ref gets no badge: pre-history is noise.
+       */
+      refs: PydocsVersionRefInput[];
+      tags?: undefined;
+    }
+  | {
+      /**
+       * Use every git tag reachable from the checkout whose name matches this
+       * regular expression as a ref, oldest tag first by creation date, labelled
+       * with the tag name as it is.
+       */
+      tags: string | RegExp;
+      refs?: undefined;
+    };
 
 /** One documented Python package. */
 export interface PydocsPackageInput {
@@ -253,6 +264,11 @@ export interface PydocsUserConfig {
   runner?: PydocsRunnerInput | undefined;
   /** Inventories used to link type annotations to other documentation sites. */
   inventories?: PydocsInventoryConfigInput[] | undefined;
+  /**
+   * Add the `'python'` inventory after `inventories`, so the standard library
+   * links with no configuration. Default `true`.
+   */
+  pythonInventory?: boolean | undefined;
   /** Serve `objects.inv` for this site so other projects can link into it. Default `true`. */
   publishInventory?: boolean | undefined;
   /** Serve `symbols.json` and enable the symbol search component. Default `true`. */
@@ -339,8 +355,13 @@ export interface PydocsPackageConfig {
 }
 
 export interface PydocsVersionsConfig {
-  /** Refs to compare against, oldest first. Empty when the option is unset. */
+  /**
+   * Refs to compare against, oldest first. Empty when the option is unset, or
+   * when `tags` is set, until `resolveVersionTags` replaces it.
+   */
   refs: PydocsVersionRefInput[];
+  /** The `tags` pattern, until `resolveVersionTags` turns it into `refs`. */
+  tags?: RegExp;
 }
 
 export interface PydocsSidebarConfig {
@@ -394,7 +415,7 @@ const RELEASE_LINK_PRESETS: Record<PydocsSourceLinkPreset['host'], (repo: string
 };
 
 const INVENTORY_PRESETS: Record<PydocsInventoryPreset, { url: string; base: string }> = {
-  python: { url: 'https://docs.python.org/3/objects.inv', base: 'https://docs.python.org/3/' },
+  python: { url: `${PYTHON_DOCS_BASE}objects.inv`, base: PYTHON_DOCS_BASE },
 };
 
 const PACKAGE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
@@ -567,7 +588,9 @@ function normaliseVersions(
   source: NormalisedSource | undefined,
 ): PydocsVersionsConfig {
   if (input === undefined) return { refs: [] };
-  if (!isPlainObject(input)) throw configError(optionPath, "must be an object with a 'refs' array");
+  if (!isPlainObject(input)) {
+    throw configError(optionPath, "must be an object with a 'refs' array or a 'tags' regular expression");
+  }
   if (source !== undefined) {
     // A pinned dump describes one release and carries no history to compare
     // against; the refs have to be extracted from a checkout.
@@ -578,7 +601,13 @@ function normaliseVersions(
     );
   }
 
+  if (input.tags !== undefined) {
+    if (input.refs !== undefined) throw configError(optionPath, "set either 'refs' or 'tags', not both");
+    return { refs: [], tags: normaliseTagPattern(input.tags, `${optionPath}.tags`) };
+  }
+
   const refsInput = input.refs;
+  if (refsInput === undefined) throw configError(optionPath, "must set either 'refs' or 'tags'");
   if (!Array.isArray(refsInput) || refsInput.length === 0) {
     throw configError(`${optionPath}.refs`, 'must be a non-empty array of { ref, label }, oldest first');
   }
@@ -593,6 +622,16 @@ function normaliseVersions(
       };
     }),
   };
+}
+
+function normaliseTagPattern(input: unknown, optionPath: string): RegExp {
+  if (input instanceof RegExp) return input;
+  const pattern = requireString(input, optionPath, 'must be a regular expression, as a string or a RegExp');
+  try {
+    return new RegExp(pattern);
+  } catch (cause) {
+    throw configError(optionPath, errorMessage(cause));
+  }
 }
 
 function normaliseInventory(
@@ -769,6 +808,11 @@ export function normalizeConfig(user: PydocsUserConfig, projectRoot: string): Py
   const inventories = inventoriesInput.map((entry, index) =>
     normaliseInventory(entry, `inventories[${index}]`, projectRoot),
   );
+  if (optionalBoolean(user.pythonInventory, 'pythonInventory', true)) {
+    // Last: earlier inventories win. Matched by base, so a vendored copy counts as listed.
+    const python = normaliseInventory('python', 'pythonInventory', projectRoot);
+    if (!inventories.some((inventory) => inventory.base === python.base)) inventories.push(python);
+  }
 
   const components = user.components ?? {};
   if (!isPlainObject(components)) throw configError('components', 'must be an object');

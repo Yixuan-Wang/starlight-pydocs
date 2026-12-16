@@ -52,7 +52,7 @@ export default defineConfig({
           ],
 
           // [!callout /inventories/] Top-level options, shared by every package.
-          inventories: ['python'],
+          inventories: [{ url: 'https://pandas.pydata.org/docs/objects.inv' }],
           cacheDir: '.cache',
         }),
       ],
@@ -74,6 +74,7 @@ gets documented and how the pages look.
 | `packages`         | `PydocsPackageInput[]`                | required              | The packages to document. At least one.                        |
 | `runner`           | `{ command?, python? }`               | `{}`                  | Overrides for how griffe is invoked. See [How extraction is resolved](#how-extraction-is-resolved). |
 | `inventories`      | `(PydocsInventoryInput \| 'python')[]` | `[]`                 | Sphinx inventories used to link type annotations outwards. See [Inventories](#inventories). |
+| `pythonInventory`  | `boolean`                             | `true`                | Add CPython's inventory after `inventories`. See [Inventories](#inventories). |
 | `publishInventory` | `boolean`                             | `true`                | Serve `objects.inv` for each package.                          |
 | `symbolSearch`     | `boolean`                             | `true`                | Serve `symbols.json` and render the search box.                |
 | `llmsTxt`          | `boolean`                             | `true`                | Serve `llms.txt` for each package.                             |
@@ -114,6 +115,14 @@ inventories: [
 ];
 ```
 
+The plugin adds the `'python'` preset after this list, so the standard library links with no
+configuration. Earlier inventories win, so your own entries keep the names they define. If you list
+`'python'` yourself, or any inventory with the base `https://docs.python.org/3/`, such as a local
+copy, it stays where you list it and is not added twice. A local copy then replaces the full
+inventory, so names it does not hold render as plain text. Set `pythonInventory: false`
+to leave it out, for example when the build has no network. Builtins such as `str` and `None` still
+link to docs.python.org without it.
+
 [Cross-references](/starlight-pydocs/guides/cross-references/) covers how annotations and docstring
 references resolve against these.
 
@@ -137,7 +146,7 @@ Each entry of `packages` describes one Python package.
 | `filters`           | `{ special?, private?, imported?, inherited? }` | see [Member selection](#member-selection) | Coarse member switches.              |
 | `sourceLink`        | `{ template, ref?, root? }` or `{ host, repo, ref?, root? }` | none | Link objects to their source lines. See [Source links](/starlight-pydocs/guides/source-links/). |
 | `sidebar`           | `{ label?, collapsed?, group? }`       | `{}`           | Sidebar presentation, Starlight only. See [Multiple packages](/starlight-pydocs/guides/multiple-packages/). |
-| `versions`          | `{ refs: { ref, label }[] }`           | none           | Badge objects with the release they appeared in. See [Version annotations](/starlight-pydocs/guides/version-annotations/). |
+| `versions`          | `{ refs: { ref, label }[] }` or `{ tags: string \| RegExp }` | none | Badge objects with the release they appeared in, from listed refs or from the git tags that match a pattern. See [Version annotations](/starlight-pydocs/guides/version-annotations/). |
 
 `versions` extracts the package at past git refs, so it needs a checkout with history. You cannot
 use it together with `source`, because a pinned dump describes one release and has no history to
@@ -173,8 +182,9 @@ unique: the same import name can be documented at several bases, one per release
 `filters` defaults to `{ special: false, private: false, imported: false, inherited: true }`, and
 runs before `members`:
 
-- `special` documents dunder members such as `__init__` as separate entries (their parameters are
-  merged into the class signature either way).
+- `special` documents dunder members such as `__init__` as separate entries. Either way, the
+  parameters of `__init__` are merged into the class signature, and its docstring sections, such as
+  `Args:`, move to the class docstring. A deprecation stays on `__init__`.
 - `private` documents underscore-prefixed members.
 - `imported` documents members that are imports rather than definitions. Submodules are an
   exception: they act as navigation, so they get pages whether or not they are exported.
@@ -248,7 +258,8 @@ revalidates them:
 
 If the network fails, or the server returns an error, and a cached copy exists, starlight-pydocs
 uses the cached copy and logs a warning. A docs build should not fail just because a CDN had a
-brief outage.
+brief outage. A download gives up after 10 seconds. With no cached copy, an inventory that cannot be downloaded is skipped with a
+warning, and the names it would have linked render as plain text.
 
 `cacheDir` defaults to `node_modules/.astro`, which is where Astro keeps its own cache. Point it
 somewhere persistent if your CI caches a different directory. Pre-rendered docstring HTML lives

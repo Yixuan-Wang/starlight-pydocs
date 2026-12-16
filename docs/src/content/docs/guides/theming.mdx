@@ -74,13 +74,13 @@ Class hooks are stable and prefixed `pyd-`. The ones worth knowing:
 | `.pyd-module`                         | A whole module page's body                               |
 | `.pyd-member`                         | One documented object, including its members             |
 | `.pyd-heading`, `.pyd-anchor`         | An object's heading and its permalink                    |
-| `.pyd-badges`, `.pyd-badge`           | Kind, label and deprecation badges                       |
+| `.pyd-badges`, `.pyd-badge`           | Kind, label, deprecation and "Added in" badges           |
 | `.pyd-signature`                      | A signature block (`--overload`, `--attribute` variants) |
 | `.pyd-type`                           | A name inside a signature or annotation (linked or not)  |
 | `.pyd-provenance`, `.pyd-source-link` | The line under a heading                                 |
 | `.pyd-section`, `.pyd-section-title`  | One docstring section and its heading                    |
 | `.pyd-params`, `.pyd-summary-table`   | Parameter tables and member summaries                    |
-| `.pyd-aside`                          | An admonition (`--tip`, `--caution`, `--danger`)         |
+| `.pyd-aside`                          | An admonition, without Starlight (`--tip`, `--caution`, `--danger`) |
 | `.pyd-inherited`                      | The `<details>` block of members from a base class       |
 | `.pyd-search…`                        | The symbol search element and its results                |
 | `.pyd-page`, `.pyd-toc`               | The built-in vanilla layout and its table of contents    |
@@ -89,6 +89,10 @@ For anything more selective, use the data attributes instead. They use the model
 `[data-pydocs-kind="class"]`, `[data-pydocs-path="mypkg.Report"]`,
 `[data-pydocs-group="methods"]`, `[data-pydocs-section="parameters"]`,
 `[data-pydocs-badge="deprecated"]` and `[data-pydocs-aside="note"]`.
+
+On a Starlight site, admonitions and deprecation notices use Starlight's own aside markup
+(`.starlight-aside`), so they look exactly like the asides in your pages and follow any theme that
+restyles them. Select them with `[data-pydocs-aside]`, which works on both hosts.
 
 ## Tokens
 
@@ -106,6 +110,8 @@ Starlight.
 | `--pyd-border`      | `var(--sl-color-hairline-light, #d8dee4)` | Member rules, table borders, input borders       |
 | `--pyd-accent`      | `var(--sl-color-text-accent, #2563eb)`    | Linked types, anchors, the kind badge            |
 | `--pyd-accent-low`  | `var(--sl-color-accent-low, #dbeafe)`     | Accent backgrounds                               |
+| `--pyd-target`      | `var(--sl-color-orange, #d97706)`         | The bar beside the object a URL fragment targets |
+| `--pyd-target-low`  | 12% of `--pyd-target` (8% in dark mode)   | The background of that targeted object           |
 | `--pyd-note`        | `var(--sl-color-blue, #3b82f6)`           | Note asides                                      |
 | `--pyd-note-low`    | `var(--sl-color-blue-low, #dbeafe)`       | Note aside background                            |
 | `--pyd-tip`         | `var(--sl-color-purple, #8b5cf6)`         | Tip asides                                       |
@@ -114,6 +120,7 @@ Starlight.
 | `--pyd-caution-low` | `var(--sl-color-orange-low, #ffedd5)`     | Caution aside background                         |
 | `--pyd-danger`      | `var(--sl-color-red, #dc2626)`            | Danger asides                                    |
 | `--pyd-danger-low`  | `var(--sl-color-red-low, #fee2e2)`        | Danger aside background                          |
+| `--pyd-added`       | `var(--sl-color-green-high, #166534)`     | "Added in" badge text and border                 |
 | `--pyd-radius`      | `0.375rem`                                | Corner radius on signatures and inputs           |
 | `--pyd-mono`        | `var(--sl-font-mono, …)`                  | Every monospaced string                          |
 

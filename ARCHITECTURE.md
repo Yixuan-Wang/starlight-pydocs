@@ -166,8 +166,10 @@ through the same final pipeline as the site's own content. The rendered HTML is 
 to a sidecar JSON beside the cached dump; `lib/data.ts` loads it like the dump and
 components consume pre-rendered HTML strings. The dev watcher re-renders after
 re-extraction. Doctest `>>>` blocks are fenced as `python` before rendering (`pycon`
-is not in Sätteri's bundled Shiki set). Griffe admonition sections render as our own
-aside markup in components, not through directives.
+is not in Sätteri's bundled Shiki set). Griffe admonition sections render as aside
+markup in components, not through directives: Starlight's own `starlight-aside` markup
+and icons (copied, since components cannot import Starlight) when `context.starlight`
+is set, so Starlight's styles apply, and a minimal `.pyd-aside` otherwise.
 
 Rendered docstring HTML is deliberately **not sanitised**: whatever a docstring says
 lands on the page, the same trust model as mkdocstrings. The tool is used almost
@@ -235,7 +237,10 @@ dispname` lines) with `node:zlib`. Parsed entries feed annotation resolution
   (decision 6) so `pandas.DataFrame` links out to pandas' docs. Lookups are restricted
   to the `py` domain: a `std:label` named `str` would otherwise link a Python
   annotation to a page about something else. Fetched inventories cache to the cache
-  dir; a `python` preset ships the stdlib base URL.
+  dir; a `python` preset ships the stdlib base URL. That preset is appended to every
+  site's list unless `pythonInventory: false`: last, because earlier inventories win,
+  and skipped when an inventory with its base is already listed. Builtins also carry a bundled docs.python.org URL
+  in `lib/expr.ts`, so they link when no inventory loads (offline first build, opt-out).
 - **Publish:** an injected endpoint route serves `<base>/objects.inv`, generated from
   the symbol index with mkdocstrings-compatible roles (`py:module`, `py:class`,
   `py:function`, `py:attribute`, `py:method`) and `$`-compressed URIs, so mkdocstrings
@@ -300,6 +305,18 @@ tested over hand-written dumps: `collectDumpPaths`, `firstSeenLabels` oldest-fir
 `addedInLabel` falling back from the documented path to the canonical one so re-exports
 and inherited members inherit their definition's history.
 
+`versions: { tags: <regex> }` is sugar for the same list. `resolveVersionTags` runs right
+after `normalizeConfig` (plugin and loader alike) and replaces `versions` with the refs of the
+matching tags reachable from `HEAD` (`--merged HEAD`: another branch's tag was never a release of
+this checkout), each labelled with its tag name (a custom label is what `refs` is for). Each ref is
+the full `refs/tags/<name>`, so `rev-parse` cannot pick a same-named branch; release links strip
+the prefix. Everything downstream, release links included, sees only refs, and extraction refuses
+a `tags` left unresolved. Tags are ordered by `creatordate`, the
+tagger date of an annotated tag or the commit date of a lightweight one, not by parsing version
+numbers: the regex stays the only rule, at the cost of a late backport tag sorting after a newer
+release. A pattern that matches nothing warns and labels nothing, unlike an unknown listed ref,
+which stops the build: shallow preview checkouts have no tags and must still build.
+
 The labels travel as a sidecar (`versions-<key>.json`), like docstring HTML, written
 during `preparePydocs` rather than at `astro:config:done` because it needs no markdown
 processor. `buildModel` sets `DocObject.addedIn`; it is kept out of the model cache key,
@@ -336,7 +353,9 @@ a contract its owner keeps stable:
 - **Ours, `Symbol.for('starlight-pydocs')`.** `lib/registry.ts` publishes
   `{ version: 1, packages: [{ name, base, symbols }] }`, where `symbols` maps every
   documented dotted path (re-exports and their members included) to
-  `{ href, kind, signature?, summary? }`. `href` has no Astro `base`; `kind` is one of
+  `{ href, kind, signature?, summary? }`. A module name that re-exports a documented
+  object gets the target's entry even when the member filters leave the re-export out
+  (`imported: false`), so `import rich_click as click; click.command` links. `href` has no Astro `base`; `kind` is one of
   `module`, `class`, `function`, `method`, `attribute`. It is published at the end of
   `preparePydocs` (`astro:config:setup`) and replaced after each dev re-extraction.
   Packages are in configuration order, and the first one with a path wins. A change to
@@ -344,7 +363,9 @@ a contract its owner keeps stable:
 - **Theirs, `Symbol.for('starlight-codeblocks')`.** It exists after codeblocks' own
   `config:setup`, and Starlight plugins run their setup in either order, so it is read at
   `astro:config:done` or later. `options.inlineHighlighting` and `options.apiLinks` are
-  truthy when those features are on. Nothing else on it is public.
+  truthy when those features are on. Nothing else on it is public. It outlives an
+  in-place `astro dev` restart, so pydocs uses it only when `config.integrations` has
+  `starlight-codeblocks`.
 
 What pydocs does with it:
 
@@ -375,6 +396,26 @@ Building the hover card in pydocs: two designs, and the positioning, keyboard an
 contrast work codeblocks already did, in duplicate. codeblocks reading our cache files
 (its first version did): it rebuilt our model and got re-exports, `__all__`, member
 filters and `source.file`/`source.url` dumps wrong.
+
+### 15. reStructuredText: targeted rewrites, not an RST parser
+
+Griffe's sphinx parser structures field lists (`:param x:`, `:returns:`) but leaves
+everything else, directives and hyperlinks included, as raw text in `text` sections.
+`lib/rst.ts` rewrites only the constructs we recognise: admonition and `deprecated`
+directives become griffe `admonition`/`deprecated` sections; version notes and
+`code-block` become Markdown; `` `text <url>`_ `` becomes a Markdown link, all at
+`loadDump`. Everything
+else passes through to the host's processor (decision 7) untouched.
+
+Rejected alternatives. A full RST parser, in Python (docutils) or JavaScript
+(`rst-compiler`, the only maintained npm one; `restructured` and `rst2mdown` are
+abandoned): real docstrings mix Markdown with the odd role or `.. note::`, and parsing
+a whole docstring as RST misreads Markdown fences, `**bold**`, single-backtick code and
+`[title][path]` cross-references. Its output (HTML, or another Markdown dialect) also
+bypasses the host's pipeline, and `rst-compiler` covers none of Sphinx's directives
+(`versionadded`, `deprecated`, `seealso`), so a translation layer would still be needed
+on top. docutils would also need Python at build time, which `source.file`/`source.url`
+dumps and the test suite avoid (decision 3).
 
 ## Implementation decisions
 
@@ -443,7 +484,18 @@ Finer-grained decisions, each answering a "why is it like this" the code alone d
   brackets. Resolution order is the rendered package's symbol index, then the other
   configured packages', then the Sphinx inventories. Indented (four-space) code blocks
   are not detected as code: telling them from list continuations needs a block parser,
-  and griffe hands us dedented prose whose examples arrive fenced.
+  and griffe hands us dedented prose whose examples arrive fenced. Sphinx roles
+  (`:class:`Report``) are rewritten the same way, but resolve a bare name in the
+  scope of the docstring's object first (through the annotation resolver), as Sphinx
+  does, except `:mod:`, which Sphinx matches exactly. A role inside a link's text
+  stays code, since Markdown links cannot nest. `lib/markdown.ts` parses role content once for the rendered prose,
+  the plain-text briefs and `llms.txt`, which has no resolver and writes every role as code.
+- **Other reStructuredText markup is rewritten once, at `loadDump`** (decision 15),
+  unlike roles, which need the object's scope at render time. Admonition and
+  `deprecated` directives in a `text` section become real `admonition`/`deprecated`
+  sections, so they render and badge like their google equivalents; version notes, code
+  blocks and hyperlinks become Markdown in every prose field. Every consumer of the dump
+  (pages, briefs, llms.txt) then sees the same text and the same section indices.
 
 ## Griffe dump field names, as actually emitted (2.1.0)
 

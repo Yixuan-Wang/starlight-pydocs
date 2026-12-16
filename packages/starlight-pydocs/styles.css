@@ -32,6 +32,9 @@
     --pyd-border: var(--sl-color-hairline-light, #d8dee4);
     --pyd-accent: var(--sl-color-text-accent, #2563eb);
     --pyd-accent-low: var(--sl-color-accent-low, #dbeafe);
+    --pyd-target: var(--sl-color-orange, #d97706);
+    /* The strongest tints that keep muted text and links at AA contrast. */
+    --pyd-target-low: color-mix(in srgb, var(--pyd-target) 12%, var(--pyd-bg));
 
     --pyd-note: var(--sl-color-blue, #3b82f6);
     --pyd-note-low: var(--sl-color-blue-low, #dbeafe);
@@ -41,6 +44,7 @@
     --pyd-caution-low: var(--sl-color-orange-low, #ffedd5);
     --pyd-danger: var(--sl-color-red, #dc2626);
     --pyd-danger-low: var(--sl-color-red-low, #fee2e2);
+    --pyd-added: var(--sl-color-green-high, #166534);
 
     --pyd-radius: 0.25rem;
     --pyd-mono: var(--sl-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
@@ -57,10 +61,13 @@
       --pyd-border: var(--sl-color-hairline-light, #30363d);
       --pyd-accent: var(--sl-color-text-accent, #60a5fa);
       --pyd-accent-low: var(--sl-color-accent-low, #172554);
+      --pyd-target: var(--sl-color-orange, #f59e0b);
+      --pyd-target-low: color-mix(in srgb, var(--pyd-target) 8%, var(--pyd-bg));
       --pyd-note-low: var(--sl-color-blue-low, #172554);
       --pyd-tip-low: var(--sl-color-purple-low, #2e1065);
       --pyd-caution-low: var(--sl-color-orange-low, #431407);
       --pyd-danger-low: var(--sl-color-red-low, #450a0a);
+      --pyd-added: var(--sl-color-green-high, #86efac);
     }
   }
 
@@ -73,10 +80,13 @@
     --pyd-border: var(--sl-color-hairline-light, #30363d);
     --pyd-accent: var(--sl-color-text-accent, #60a5fa);
     --pyd-accent-low: var(--sl-color-accent-low, #172554);
+    --pyd-target: var(--sl-color-orange, #f59e0b);
+    --pyd-target-low: color-mix(in srgb, var(--pyd-target) 8%, var(--pyd-bg));
     --pyd-note-low: var(--sl-color-blue-low, #172554);
     --pyd-tip-low: var(--sl-color-purple-low, #2e1065);
     --pyd-caution-low: var(--sl-color-orange-low, #431407);
     --pyd-danger-low: var(--sl-color-red-low, #450a0a);
+    --pyd-added: var(--sl-color-green-high, #86efac);
   }
 
   /* -- Members and headings ------------------------------------------------ */
@@ -85,6 +95,17 @@
      highlight. The heading and the signature already mark where one starts. */
   .pyd-member {
     margin-block: 1.5rem 2rem;
+  }
+
+  .pyd-member:has(> .pyd-heading:target) {
+    padding-block: 0.5rem;
+    padding-inline: calc(0.875rem - 3px) 0.75rem;
+    border-inline-start: 5px solid var(--pyd-target);
+    border-start-end-radius: 0.5rem;
+    border-end-end-radius: 0.5rem;
+    background: var(--pyd-target-low);
+    /* Table scroll shadows paint their covers in --pyd-bg; they must match the tint. */
+    --pyd-bg: var(--pyd-target-low);
   }
 
   .pyd-member .pyd-member {
@@ -149,6 +170,18 @@
 
   .pyd-badge--deprecated {
     color: var(--pyd-caution);
+  }
+
+  /* Scoped to the row so it outranks the vanilla page's `.pyd-page a` colour. */
+  .pyd-provenance .pyd-badge--added {
+    background: none;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    color: var(--pyd-added);
+    text-decoration: none;
+  }
+
+  .pyd-provenance a.pyd-badge--added:hover {
+    border-color: currentColor;
   }
 
   /* -- Signatures --------------------------------------------------------- */
@@ -302,15 +335,12 @@
     display: none;
   }
 
-  /* Both ends of the provenance row read as metadata, not as prose links, so
-     they are muted until hovered. */
-  .pyd-source-link,
-  .pyd-version-link {
+  /* Reads as metadata, not as a prose link, so it is muted until hovered. */
+  .pyd-source-link {
     color: var(--pyd-text-muted);
   }
 
-  .pyd-source-link:hover,
-  .pyd-version-link:hover {
+  .pyd-source-link:hover {
     color: var(--pyd-accent);
   }
 
@@ -340,10 +370,19 @@
   .pyd-table-wrap {
     /* Wide parameter tables scroll inside their own box, never the page. */
     overflow-x: auto;
+    /* A shadow at each edge that hides more of the table. Overlay scrollbars give no hint. */
+    --pyd-scroll-shadow: color-mix(in srgb, var(--pyd-text) 35%, transparent);
+    background:
+      linear-gradient(to right, var(--pyd-bg) 30%, transparent) left / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--pyd-bg) 30%, transparent) right / 2.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--pyd-scroll-shadow), transparent) left / 1rem 100% no-repeat,
+      radial-gradient(farthest-side at 100% 50%, var(--pyd-scroll-shadow), transparent) right / 1rem 100% no-repeat;
   }
 
   .pyd-params,
   .pyd-summary-table {
+    /* Starlight makes content tables scroll themselves; the wrapper does that here. */
+    display: table;
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9375rem;
@@ -365,6 +404,15 @@
     font-weight: 600;
   }
 
+  /* Long code in the prose would otherwise set the column's minimum width and push the table wider. */
+  .pyd-param-description {
+    min-width: 8rem;
+  }
+
+  .pyd-param-description code {
+    overflow-wrap: anywhere;
+  }
+
   .pyd-param-description > :first-child {
     margin-block-start: 0;
   }
@@ -378,6 +426,71 @@
     color: var(--pyd-text-muted);
     font-size: 0.8125rem;
     font-style: italic;
+  }
+
+  .pyd-table-wrap {
+    container-type: inline-size;
+  }
+
+  /*
+   * Narrower than this, four columns squeeze each description to a few words a line,
+   * so every row becomes `name: type = default` with its description underneath.
+   * The table stays a table for screen readers; its column headings are only hidden.
+   */
+  @container (max-width: 40rem) {
+    .pyd-params thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Every margin is reset: Starlight spaces adjacent content blocks, and rows and cells are blocks now. */
+    .pyd-params,
+    .pyd-params tbody {
+      display: block;
+      margin: 0;
+    }
+
+    .pyd-params tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      margin: 0;
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--pyd-border);
+    }
+
+    .pyd-params th,
+    .pyd-params td {
+      display: block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .pyd-params .pyd-param-type:has(code)::before {
+      content: ':\00a0';
+      color: var(--pyd-text-muted);
+    }
+
+    .pyd-params .pyd-param-default {
+      margin-inline-start: 0.5em;
+    }
+
+    .pyd-params .pyd-param-default:has(code)::before {
+      content: '=\00a0';
+      color: var(--pyd-text-muted);
+    }
+
+    .pyd-params .pyd-param-description {
+      flex-basis: 100%;
+      min-width: 0;
+      margin-block-start: 0.25rem;
+      padding-inline-start: 1rem;
+    }
   }
 
   .pyd-values {

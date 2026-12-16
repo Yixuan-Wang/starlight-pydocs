@@ -36,7 +36,14 @@ describe('normalizeConfig defaults', () => {
       pageMarkdown: true,
       injectStyles: true,
       components: {},
-      inventories: [],
+      inventories: [
+        {
+          url: 'https://docs.python.org/3/objects.inv',
+          file: undefined,
+          base: 'https://docs.python.org/3/',
+          cache: 'revalidate',
+        },
+      ],
       projectRoot: root,
     });
     expect(config.cacheDir).toBe(path.join(root, 'node_modules', '.astro'));
@@ -163,6 +170,44 @@ describe('normalizeConfig inventories', () => {
     });
   });
 
+  test('adds the python preset after the configured inventories', () => {
+    const config = normalizeConfig(
+      { packages: [{ name: 'demopkg' }], inventories: [{ url: 'https://x.dev/docs/objects.inv' }] },
+      root,
+    );
+    expect(config.inventories.map((inventory) => inventory.url)).toEqual([
+      'https://x.dev/docs/objects.inv',
+      'https://docs.python.org/3/objects.inv',
+    ]);
+  });
+
+  test('does not add the python preset twice', () => {
+    const config = normalizeConfig(
+      { packages: [{ name: 'demopkg' }], inventories: ['python', { url: 'https://x.dev/docs/objects.inv' }] },
+      root,
+    );
+    expect(config.inventories.map((inventory) => inventory.url)).toEqual([
+      'https://docs.python.org/3/objects.inv',
+      'https://x.dev/docs/objects.inv',
+    ]);
+  });
+
+  test('a local copy with the docs.python.org base counts as the python preset', () => {
+    const local = { file: 'python.inv', base: 'https://docs.python.org/3/' };
+    expect(normalizeConfig({ packages: [{ name: 'demopkg' }], inventories: [local] }, root).inventories).toHaveLength(
+      1,
+    );
+  });
+
+  test('pythonInventory: false leaves only the configured inventories', () => {
+    expect(normalizeConfig({ packages: [{ name: 'demopkg' }], pythonInventory: false }, root).inventories).toEqual([]);
+    const config = normalizeConfig(
+      { packages: [{ name: 'demopkg' }], pythonInventory: false, inventories: ['python'] },
+      root,
+    );
+    expect(config.inventories).toHaveLength(1);
+  });
+
   test('derives the base from the inventory URL', () => {
     const config = normalizeConfig(
       { packages: [{ name: 'demopkg' }], inventories: [{ url: 'https://x.dev/docs/objects.inv' }] },
@@ -281,6 +326,32 @@ describe('normalizeConfig errors', () => {
     expect(() =>
       normalizeConfig({ packages: [{ name: 'demopkg', versions: { refs: [{ label: '1' }] } as never }] }, root),
     ).toThrow(/packages\[0]\.versions\.refs\[0]\.ref: must be a non-empty string/);
+  });
+
+  test('compiles a version tag pattern from a string or a RegExp', () => {
+    const tagsOf = (tags: string | RegExp): RegExp | undefined =>
+      normalizeConfig({ packages: [{ name: 'demopkg', versions: { tags } }] }, root).packages[0]?.versions.tags;
+
+    expect(tagsOf('^v[\\d.]+$')).toEqual(/^v[\d.]+$/);
+    expect(tagsOf(/^release-/i)).toEqual(/^release-/i);
+  });
+
+  test('rejects an invalid tag pattern, tags together with refs, and neither', () => {
+    expect(() => normalizeConfig({ packages: [{ name: 'demopkg', versions: { tags: '^v(' } }] }, root)).toThrow(
+      /packages\[0]\.versions\.tags: Invalid regular expression/,
+    );
+    expect(() => normalizeConfig({ packages: [{ name: 'demopkg', versions: { tags: '' } }] }, root)).toThrow(
+      /packages\[0]\.versions\.tags: must be a regular expression, as a string or a RegExp/,
+    );
+    expect(() =>
+      normalizeConfig(
+        { packages: [{ name: 'demopkg', versions: { tags: '^v', refs: [{ ref: 'v1', label: '1' }] } as never }] },
+        root,
+      ),
+    ).toThrow(/packages\[0]\.versions: set either 'refs' or 'tags', not both/);
+    expect(() => normalizeConfig({ packages: [{ name: 'demopkg', versions: {} as never }] }, root)).toThrow(
+      /packages\[0]\.versions: must set either 'refs' or 'tags'/,
+    );
   });
 
   test('rejects an empty label', () => {

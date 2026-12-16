@@ -57,14 +57,34 @@ test.describe('demopkg.report', () => {
     await expect(rows.nth(1)).toContainText('None');
   });
 
+  test('parameter rows move the description under the name in a narrow column', async ({ page }) => {
+    const row = section(member(page, 'demopkg.report.Report'), 'parameters')
+      .first()
+      .locator('.pyd-params tbody tr')
+      .first();
+    const name = row.locator('.pyd-param-name');
+    const description = row.locator('.pyd-param-description');
+
+    await page.setViewportSize({ width: 1600, height: 900 });
+    let [nameBox, descriptionBox] = [await name.boundingBox(), await description.boundingBox()];
+    expect(descriptionBox!.y).toBeLessThan(nameBox!.y + nameBox!.height);
+    expect(descriptionBox!.x).toBeGreaterThan(nameBox!.x + nameBox!.width);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    [nameBox, descriptionBox] = [await name.boundingBox(), await description.boundingBox()];
+    expect(descriptionBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
+    await expect(row.locator('.pyd-param-type')).toBeVisible();
+  });
+
   test('the table of contents is built from dotted-path anchors', async ({ page }) => {
     const toc = page.locator('starlight-toc');
     await expect(toc.locator('a[href="#demopkg.report.Report"]')).toBeVisible();
     await expect(toc.locator('a[href="#demopkg.report.Report.generate"]')).toBeVisible();
 
     const anchors = await toc.locator('a').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-    // Every entry but Starlight's own "Overview" link is a dotted object path.
-    const objectAnchors = anchors.filter((href) => href !== '#_top');
+    expect(anchors.slice(0, 2)).toEqual(['#_top', '#demopkg.report--api']);
+    await expect(page.locator('[id="demopkg.report--api"]')).toHaveText(/API/);
+    const objectAnchors = anchors.slice(2);
     expect(objectAnchors.length).toBeGreaterThan(10);
     expect(objectAnchors.every((href) => href.startsWith('#demopkg.report.'))).toBe(true);
 
@@ -99,19 +119,22 @@ test.describe('demopkg.report', () => {
   test('deprecations are badged and explained', async ({ page }) => {
     const deprecated = member(page, 'demopkg.report.old_generate');
     await expect(deprecated.locator('.pyd-badge[data-pydocs-badge="deprecated"]')).toHaveText('Deprecated');
-    const note = deprecated.locator('.pyd-aside[data-pydocs-aside="deprecated"]');
+    const note = deprecated.locator('[data-pydocs-aside="deprecated"]');
     await expect(note).toContainText('Since 0.3');
-    await expect(note.locator('.pyd-aside-title svg.pyd-aside-icon')).toBeVisible();
+    await expect(note.locator('.starlight-aside__title svg.starlight-aside__icon')).toBeVisible();
     // The prose went through the site's markdown processor, so the backticks in
     // the docstring are real code elements.
     await expect(note.locator('.pyd-markdown code')).toHaveText('generate_report');
   });
 
   test('docstring admonitions become asides', async ({ page }) => {
-    const note = member(page, 'demopkg.report.Report.generate').locator('.pyd-aside');
+    const note = member(page, 'demopkg.report.Report.generate').locator('[data-pydocs-aside]');
     await expect(note).toHaveAttribute('data-pydocs-aside', 'note');
     await expect(note).toContainText('deliberately synchronous');
-    await expect(note.locator('.pyd-aside-title svg.pyd-aside-icon')).toBeVisible();
+    // Starlight's own aside markup, so Starlight's styles and icon apply.
+    await expect(note).toHaveClass(/\bstarlight-aside starlight-aside--note\b/);
+    await expect(note.locator('.starlight-aside__title svg.starlight-aside__icon')).toBeVisible();
+    await expect(note.locator('.starlight-aside__content')).toContainText('deliberately synchronous');
   });
 
   test('mkdocstrings cross-references in prose become links', async ({ page }) => {
@@ -136,6 +159,44 @@ test.describe('demopkg.report', () => {
       .locator('[data-pydocs-provenance="inherited"] a')
       .first();
     await expect(provenance).toHaveAttribute('href', /#demopkg\.report\.BaseReport$/);
+  });
+});
+
+test.describe('the member a URL fragment points at', () => {
+  const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+
+  test('gets a tinted block and a thick bar in its own colour, apart from hover', async ({ page }) => {
+    await page.goto('api/demopkg/report/#demopkg.report.BaseReport');
+    const target = member(page, 'demopkg.report.BaseReport');
+    const sibling = member(page, 'demopkg.report.Report');
+
+    await sibling.locator('> .pyd-heading').hover();
+    await expect(target).toHaveCSS('border-left-width', '5px');
+    await expect(target).not.toHaveCSS('background-color', TRANSPARENT);
+    await expect(sibling).toHaveCSS('border-left-width', '0px');
+    await expect(sibling).toHaveCSS('background-color', TRANSPARENT);
+
+    const accent = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--pyd-accent)';
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    });
+    await expect(target).not.toHaveCSS('border-left-color', accent);
+  });
+
+  test('a method highlights its own block, not the enclosing class', async ({ page }) => {
+    await page.goto('api/demopkg/report/#demopkg.report.Report.generate');
+    const method = member(page, 'demopkg.report.Report.generate');
+    const owner = member(page, 'demopkg.report.Report');
+
+    await expect(method).toHaveCSS('border-left-width', '5px');
+    await expect(method).not.toHaveCSS('background-color', TRANSPARENT);
+    await expect(owner).toHaveCSS('border-left-width', '0px');
+    await expect(owner).toHaveCSS('background-color', TRANSPARENT);
+    await expect(member(page, 'demopkg.report.Report.render')).toHaveCSS('border-left-width', '0px');
   });
 });
 
@@ -240,4 +301,5 @@ test('with starlight-codeblocks, type links get its hover card instead of a titl
   const card = page.locator('.scb-api-card');
   await expect(card).toBeVisible();
   await expect(card.locator('span')).toHaveText(['class str', 'Python 3', 'Open docs at docs.python.org']);
+  await expect(card.locator('.scb-api-card-source svg')).toBeVisible();
 });

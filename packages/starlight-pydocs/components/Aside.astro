@@ -1,0 +1,59 @@
+---
+/**
+ * An aside: a docstring admonition or a deprecation notice.
+ *
+ * On a Starlight site it is Starlight's own aside markup, so Starlight's styles
+ * and any theme that restyles asides apply unchanged. Components must not
+ * import Starlight, so the markup and the four icons are copied from its
+ * `<Aside>` (MIT). Without Starlight it is a minimal `.pyd-aside`, styled by
+ * the `--pyd-*` tokens.
+ */
+import type { AdmonitionKind } from '../lib/render.ts';
+import AsideIcon from './AsideIcon.astro';
+import Markdown from './Markdown.astro';
+
+interface Props {
+  kind: AdmonitionKind;
+  title: string;
+  /** Pre-rendered HTML of the body. */
+  html: string;
+  /** Render Starlight's markup. */
+  starlight: boolean;
+  /** `data-pydocs-aside`: the admonition annotation, or `deprecated`. */
+  name: string;
+  class?: string | undefined;
+}
+
+const { kind, title, html, starlight, name, class: className } = Astro.props;
+
+// Starlight always shows a title; its default is the capitalised type.
+const label = title === '' ? kind.charAt(0).toUpperCase() + kind.slice(1) : title;
+---
+
+{
+  starlight ? (
+    <aside
+      aria-label={label}
+      class:list={['starlight-aside', `starlight-aside--${kind}`, className]}
+      data-pydocs-aside={name}
+    >
+      <p class="starlight-aside__title" aria-hidden="true">
+        <AsideIcon kind={kind} class="starlight-aside__icon" />
+        {label}
+      </p>
+      <div class="starlight-aside__content">
+        <Markdown html={html} />
+      </div>
+    </aside>
+  ) : (
+    <aside class:list={['pyd-aside', `pyd-aside--${kind}`, className]} aria-label={label} data-pydocs-aside={name}>
+      {title === '' ? null : (
+        <p class="pyd-aside-title">
+          <AsideIcon kind={kind} />
+          {title}
+        </p>
+      )}
+      <Markdown html={html} />
+    </aside>
+  )
+}
