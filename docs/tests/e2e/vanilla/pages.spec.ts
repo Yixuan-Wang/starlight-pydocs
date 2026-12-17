@@ -115,11 +115,11 @@ test('the member a URL fragment points at is marked at its heading', async ({ pa
   await member(page, 'demopkg.Report').locator('> .pyd-heading').hover();
   await expect(member(page, 'demopkg.Report')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(member(page, 'demopkg.Report.generate')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  expect(await targetMark(page, 'demopkg.Report')).toEqual({ bar: 'none', animation: 'none' });
+  expect(await targetMark(page, 'demopkg.Report')).toBe('none');
 
   const colour = await resolvedColour(page, '--pyd-target');
   expect(colour).not.toBe('rgba(0, 0, 0, 0)');
-  expect(await targetMark(page, 'demopkg.Report.generate')).toEqual({ bar: colour, animation: 'pyd-target-flash' });
+  expect(await targetMark(page, 'demopkg.Report.generate')).toBe(colour);
 });
 
 test('the Content Layer loader exposes the API surface as data', async ({ page }) => {

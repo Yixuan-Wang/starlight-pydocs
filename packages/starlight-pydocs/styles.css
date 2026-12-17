@@ -33,8 +33,6 @@
     --pyd-accent: var(--sl-color-text-accent, #2563eb);
     --pyd-accent-low: var(--sl-color-accent-low, #dbeafe);
     --pyd-target: var(--sl-color-orange, #d97706);
-    /* The strongest tints that keep muted text and links at AA contrast. */
-    --pyd-target-low: color-mix(in srgb, var(--pyd-target) 12%, var(--pyd-bg));
 
     --pyd-note: var(--sl-color-blue-high, #1e40af);
     --pyd-note-low: var(--sl-color-blue-low, #dbeafe);
@@ -69,7 +67,6 @@
       --pyd-accent: var(--sl-color-text-accent, #60a5fa);
       --pyd-accent-low: var(--sl-color-accent-low, #172554);
       --pyd-target: var(--sl-color-orange, #f59e0b);
-      --pyd-target-low: color-mix(in srgb, var(--pyd-target) 8%, var(--pyd-bg));
       --pyd-note: var(--sl-color-blue-high, #93c5fd);
       --pyd-note-low: var(--sl-color-blue-low, #172554);
       --pyd-tip: var(--sl-color-purple-high, #d8b4fe);
@@ -92,7 +89,6 @@
     --pyd-accent: var(--sl-color-text-accent, #60a5fa);
     --pyd-accent-low: var(--sl-color-accent-low, #172554);
     --pyd-target: var(--sl-color-orange, #f59e0b);
-    --pyd-target-low: color-mix(in srgb, var(--pyd-target) 8%, var(--pyd-bg));
     --pyd-note: var(--sl-color-blue-high, #93c5fd);
     --pyd-note-low: var(--sl-color-blue-low, #172554);
     --pyd-tip: var(--sl-color-purple-high, #d8b4fe);
@@ -118,16 +114,10 @@
     margin-block-start: var(--pyd-member-gap);
   }
 
-  /* The target is marked at its head only: the heading, the provenance line and
-     the signature. Tinting the whole member would tint every method of a class
-     whose heading is targeted, and the tint would linger after the reader has
-     scrolled on, since `:target` lasts until the fragment changes.
-
-     Two marks, neither of which moves anything:
-     - a short bar in the gutter beside the heading, which stays;
-     - a flash on arrival that fades out, so the eye lands after the jump.
-     The flash paints into the gutter with a box-shadow spread rather than
-     padding, so targeting never narrows a table or signature. */
+  /* The target is marked at its heading only, with a short bar in the gutter.
+     Tinting the whole member would tint every method of a class whose heading
+     is targeted, and the tint would linger after the reader has scrolled on,
+     since `:target` lasts until the fragment changes. */
   .pyd-heading:target {
     position: relative;
   }
@@ -140,28 +130,6 @@
     width: 0.1875rem;
     border-radius: 0.125rem;
     background: var(--pyd-target);
-  }
-
-  .pyd-heading:target,
-  .pyd-heading:target ~ :is(.pyd-provenance, .pyd-signature, .pyd-fold) {
-    border-radius: var(--pyd-radius);
-    animation: pyd-target-flash 1.6s ease-out;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .pyd-heading:target,
-    .pyd-heading:target ~ :is(.pyd-provenance, .pyd-signature, .pyd-fold) {
-      animation: none;
-    }
-  }
-
-  /* Only a `from` frame: each element fades back to its own background, so a
-     signature returns to its surface colour and a heading to none. */
-  @keyframes pyd-target-flash {
-    from {
-      background-color: var(--pyd-target-low);
-      box-shadow: 0 0 0 0.375rem var(--pyd-target-low);
-    }
   }
 
   /* Class members are far more numerous than top-level ones, so a smaller gap

@@ -74,19 +74,15 @@ export async function searchSymbols(page: Page, query: string): Promise<ReturnTy
 }
 
 /**
- * How the member at `dottedPath` is marked as a fragment target: the colour of
- * the bar beside its heading (`'none'` when it has none) and the animation the
- * heading runs on arrival.
+ * The colour of the fragment-target bar beside the heading of the member at
+ * `dottedPath`, or `'none'` when it has none.
  */
-export function targetMark(scope: Scope, dottedPath: string): Promise<{ bar: string; animation: string }> {
+export function targetMark(scope: Scope, dottedPath: string): Promise<string> {
   return member(scope, dottedPath)
     .locator('> .pyd-heading')
     .evaluate((heading) => {
       const bar = getComputedStyle(heading, '::before');
-      return {
-        bar: bar.content === 'none' ? 'none' : bar.backgroundColor,
-        animation: getComputedStyle(heading).animationName,
-      };
+      return bar.content === 'none' ? 'none' : bar.backgroundColor;
     });
 }
 

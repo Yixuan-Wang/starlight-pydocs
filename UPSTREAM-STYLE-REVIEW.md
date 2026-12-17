@@ -18,7 +18,6 @@ See [styles.css](packages/starlight-pydocs/styles.css) and the [theming guide](d
 | Property or selector  | Effect                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------ |
 | `--pyd-target`        | Starlight orange, falling back to `#d97706` in light mode and `#f59e0b` in dark mode |
-| `--pyd-target-low`    | 12% target colour in light mode and 8% in dark mode, mixed into the background       |
 | `--pyd-scroll-shadow` | Wrapper-local shadow at 35% text colour                                              |
 | `--pyd-added`         | Starlight high-contrast green, falling back to `#166534` or `#86efac`                |
 | `.pyd-badge--added`   | Replaces `.pyd-version-link`. No `--pyd-added-low` in the final version              |

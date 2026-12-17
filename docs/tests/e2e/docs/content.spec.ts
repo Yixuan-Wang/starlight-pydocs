@@ -175,28 +175,24 @@ test.describe('the member a URL fragment points at', () => {
 
     const colour = await resolvedColour(page, '--pyd-target');
     expect(colour).not.toBe(TRANSPARENT);
-    expect(await targetMark(page, 'demopkg.report.BaseReport')).toEqual({
-      bar: colour,
-      animation: 'pyd-target-flash',
-    });
-    expect(await targetMark(page, 'demopkg.report.Report')).toEqual({ bar: 'none', animation: 'none' });
+    expect(await targetMark(page, 'demopkg.report.BaseReport')).toBe(colour);
+    expect(await targetMark(page, 'demopkg.report.Report')).toBe('none');
   });
 
   test('a targeted class leaves its methods unmarked', async ({ page }) => {
     await page.goto('api/demopkg/report/#demopkg.report.Report');
 
     await expect(member(page, 'demopkg.report.Report')).toHaveCSS('background-color', TRANSPARENT);
-    expect((await targetMark(page, 'demopkg.report.Report')).bar).not.toBe('none');
-    expect(await targetMark(page, 'demopkg.report.Report.generate')).toEqual({ bar: 'none', animation: 'none' });
-    await expect(signature(page, 'demopkg.report.Report.generate')).toHaveCSS('animation-name', 'none');
+    expect(await targetMark(page, 'demopkg.report.Report')).not.toBe('none');
+    expect(await targetMark(page, 'demopkg.report.Report.generate')).toBe('none');
   });
 
   test('a method marks its own heading, not the enclosing class', async ({ page }) => {
     await page.goto('api/demopkg/report/#demopkg.report.Report.generate');
 
-    expect((await targetMark(page, 'demopkg.report.Report.generate')).bar).not.toBe('none');
-    expect((await targetMark(page, 'demopkg.report.Report')).bar).toBe('none');
-    expect((await targetMark(page, 'demopkg.report.Report.render')).bar).toBe('none');
+    expect(await targetMark(page, 'demopkg.report.Report.generate')).not.toBe('none');
+    expect(await targetMark(page, 'demopkg.report.Report')).toBe('none');
+    expect(await targetMark(page, 'demopkg.report.Report.render')).toBe('none');
   });
 });
 
