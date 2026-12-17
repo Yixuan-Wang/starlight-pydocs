@@ -144,19 +144,25 @@
 
   /* Inline flow, not flex: the name, the badges and the anchor wrap as one run
      of text. A flex row puts each on its own line once the name is long, and an
-     invisible anchor alone on a heading-sized line is a hole in the page.
-
-     The name is a `<code>` element, so Starlight's inline-code background,
-     padding and border come off it here. */
+     invisible anchor alone on a heading-sized line is a hole in the page. */
   .pyd-heading {
     overflow-wrap: anywhere;
   }
 
-  .pyd-heading .pyd-member-name {
-    font-family: var(--pyd-mono);
+  /* Generated `<code>` (names, types, defaults, signatures, paths) is code by
+     position, and the monospace face already says so: the host's inline-code
+     chip comes off it, whether drawn by border or by ring. Docstring prose keeps
+     the host's chip, like any other Markdown on the site. */
+  :is(.pyd-module, .pyd-member) code:not(:where(.pyd-markdown, .pyd-param-description, .pyd-reference-brief, dd) code) {
     background: none;
     padding: 0;
     border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .pyd-heading .pyd-member-name {
+    font-family: var(--pyd-mono);
     font-size: inherit;
   }
 
@@ -244,14 +250,9 @@
     overflow-wrap: break-word;
   }
 
-  /* Same reason as the heading name: the signature's `<code>` inherits the block's
-     type, rather than the host's inline-code background, padding and border. */
   .pyd-signature code {
     font-family: inherit;
     font-size: inherit;
-    background: none;
-    padding: 0;
-    border: 0;
   }
 
   /* Hanging indent puts every wrapped parameter under the first one. */
@@ -462,17 +463,6 @@
 
   .pyd-param-description code {
     overflow-wrap: anywhere;
-  }
-
-  /* Names, types and defaults are code by position, and the monospace face
-     already says so. A chip on each would put three in every row. */
-  .pyd-param-name code,
-  .pyd-param-type code,
-  .pyd-param-default code,
-  .pyd-values dt code {
-    background: none;
-    padding: 0;
-    border: 0;
   }
 
   .pyd-param-description > :first-child {
