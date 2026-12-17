@@ -202,7 +202,15 @@ export interface ModelOptions {
 
 /** Build the normalised model for one package. */
 export function buildModel(dump: GriffeDump, options: ModelOptions): PackageModel {
-  const root = dump[options.packageName];
+  // Griffe nests a dotted import under its top-level namespace in the dump.
+  let root: GriffeObject | undefined = dump[options.packageName];
+  if (root === undefined) {
+    const [top = '', ...parts] = options.packageName.split('.');
+    root = dump[top];
+    for (const part of parts) {
+      root = root?.kind === 'module' ? root.members?.[part] : undefined;
+    }
+  }
   if (root === undefined) {
     const available = Object.keys(dump);
     throw new PydocsError(
@@ -366,7 +374,8 @@ class ModelBuilder {
     const referenceOnly = reexportedFrom !== undefined && this.options.filters.reexports === 'link' ? true : undefined;
 
     const kind: DocKind = target.kind === 'type alias' ? 'attribute' : (target.kind as DocKind);
-    const pageSlug = target.kind === 'module' ? moduleSlug(this.options.base, docPath) : context.pageSlug;
+    const pageSlug =
+      target.kind === 'module' ? moduleSlug(this.options.base, docPath, this.options.packageName) : context.pageSlug;
 
     const doc: DocObject = {
       path: docPath,

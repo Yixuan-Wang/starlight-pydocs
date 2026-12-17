@@ -23,6 +23,7 @@ describe('slug helpers', () => {
     expect(moduleSlug('api/demopkg', 'demopkg')).toBe('api/demopkg');
     expect(moduleSlug('api/demopkg', 'demopkg.report')).toBe('api/demopkg/report');
     expect(moduleSlug('api/demopkg', 'demopkg.sub.deep')).toBe('api/demopkg/sub/deep');
+    expect(moduleSlug('r/api', 'ns.r.utils', 'ns.r')).toBe('r/api/utils');
   });
 
   test('builds hrefs that honour trailingSlash', () => {

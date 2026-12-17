@@ -6,7 +6,7 @@ import { buildModel, documentedPathFor } from '../lib/model.ts';
 import { convertRst } from '../lib/rst.ts';
 import type { PackageModel } from '../lib/model.ts';
 import type { GriffeDump } from '../lib/types.ts';
-import { fixtureModel, memberNames, modelOptions, testFixturePath } from './helpers.ts';
+import { fixtureModel, loadFixtureDump, memberNames, modelOptions, testFixturePath } from './helpers.ts';
 
 let demopkg: PackageModel;
 let syntheticDump: GriffeDump;
@@ -579,4 +579,14 @@ describe('other docstring styles', () => {
       'raises',
     ]);
   });
+});
+
+test('a dotted root keeps qualified symbols and excludes sibling modules', async () => {
+  const dump = await loadFixtureDump('demopkg');
+  const model = buildModel(dump, modelOptions('demopkg.report', { base: 'report/api' }));
+  expect(model.root.path).toBe('demopkg.report');
+  expect(model.root.pageSlug).toBe('report/api');
+  expect(model.objectsByPath.has('demopkg.report.Report')).toBe(true);
+  expect(model.objectsByPath.has('demopkg.utils')).toBe(false);
+  expect(() => buildModel(dump, modelOptions('demopkg.missing'))).toThrow(/does not contain/);
 });

@@ -7,10 +7,10 @@ export function stripLeadingAndTrailingSlashes(path: string): string {
 }
 
 /** Module dotted path → slug segments under a package base (`pkg.sub.mod` → `base/sub/mod`). */
-export function moduleSlug(base: string, modulePath: string): string {
+export function moduleSlug(base: string, modulePath: string, packageName?: string): string {
   const segments = modulePath.split('.');
   // The package root page lives at the base itself.
-  const rest = segments.slice(1).join('/');
+  const rest = segments.slice(packageName?.split('.').length ?? 1).join('/');
   return rest === '' ? base : `${base}/${rest}`;
 }
 
