@@ -4,6 +4,9 @@ All notable changes to `starlight-pydocs` are recorded here. New work is added u
 
 ## Unreleased
 
+- 🐛 Long headings and badges wrap on narrow screens. Following a fragment link keeps signatures and tables at their original width.
+- 💄 Type links are underlined, linked “Added in” badges show an arrow, and aside titles and deprecation badges have stronger contrast.
+
 - ✨ `filters.reexports: 'link'` documents a re-export as a heading and a "See" link to its definition, instead of duplicating the full content.
 - 🐛 A heading written inside a module's own docstring now reaches the page's table of contents, not just its documented members.
 - 💄 Module pages group their members under an "API" heading, apart from the module docstring.

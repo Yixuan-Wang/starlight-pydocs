@@ -93,6 +93,21 @@ test('a hand-written page documents one object and searches the package', async 
   await expect(page).toHaveURL(/\/api\/demopkg\/#demopkg\.Report$/);
 });
 
+test('narrow pages fit heading badges and preserve content width when targeted', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = 'api/demopkg/report/';
+  await page.goto(path);
+  const id = 'demopkg.report.old_generate';
+  const heading = member(page, id).locator('> .pyd-heading');
+  const width = await heading.evaluate((element) => element.clientWidth);
+
+  await page.goto(`${path}#${id}`);
+  await expect(heading).toHaveCSS('width', `${width}px`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(heading.locator('.pyd-badge--deprecated')).toBeInViewport({ ratio: 1 });
+  await expect(member(page, id).locator('a.pyd-type').first()).toHaveCSS('text-decoration-line', 'underline');
+});
+
 test('the member a URL fragment points at is highlighted', async ({ page }) => {
   await page.goto('api/demopkg/#demopkg.Report.generate');
 
