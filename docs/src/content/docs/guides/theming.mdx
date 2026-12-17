@@ -110,7 +110,7 @@ Starlight.
 | `--pyd-border`      | `var(--sl-color-hairline-light, #d8dee4)` | Member rules, table borders, input borders       |
 | `--pyd-accent`      | `var(--sl-color-text-accent, #2563eb)`    | Linked types, anchors, the kind badge            |
 | `--pyd-accent-low`  | `var(--sl-color-accent-low, #dbeafe)`     | Accent backgrounds                               |
-| `--pyd-target`      | `var(--sl-color-orange, #d97706)`         | The bar beside the object a URL fragment targets |
+| `--pyd-target`      | `var(--sl-color-orange, #d97706)`         | The colour behind the tint on a targeted object  |
 | `--pyd-target-low`  | 12% of `--pyd-target` (8% in dark mode)   | The background of that targeted object           |
 | `--pyd-note`        | `var(--sl-color-blue-high, #1e40af)`      | Note asides                                      |
 | `--pyd-note-low`    | `var(--sl-color-blue-low, #dbeafe)`       | Note aside background                            |
@@ -121,7 +121,7 @@ Starlight.
 | `--pyd-danger`      | `var(--sl-color-red-high, #991b1b)`       | Danger asides                                    |
 | `--pyd-danger-low`  | `var(--sl-color-red-low, #fee2e2)`        | Danger aside background                          |
 | `--pyd-added`       | `var(--sl-color-green-high, #166534)`     | "Added in" badge text and border                 |
-| `--pyd-radius`      | `0.375rem`                                | Corner radius on signatures and inputs           |
+| `--pyd-radius`      | `0.25rem`                                 | Corner radius on signatures and inputs           |
 | `--pyd-mono`        | `var(--sl-font-mono, …)`                  | Every monospaced string                          |
 
 Because the defaults reference Starlight's tokens, changing your site's accent colour also changes
@@ -133,6 +133,18 @@ This is why text on an accent background here uses `--pyd-text-invert`, which de
 Starlight's `--sl-color-black`. This follows the same pattern as Starlight's own LinkButton. If you
 substitute a literal white, light mode breaks.
 :::
+
+Spacing has tokens too, so you can tighten or loosen the reference without knowing its markup or
+heading depths. Adjacent margins collapse, so each gap is the space you see.
+
+| Token                     | Default    | Used for                                                    |
+| ------------------------- | ---------- | ----------------------------------------------------------- |
+| `--pyd-member-gap`        | `3rem`     | Between top-level members (functions, classes, attributes)  |
+| `--pyd-nested-member-gap` | `2rem`     | Between members of a class                                  |
+| `--pyd-group-gap`         | `4rem`     | Around a member group, such as "Attributes" or "Functions"  |
+| `--pyd-nested-group-gap`  | `3rem`     | Around a group of class members, such as "Methods"          |
+| `--pyd-heading-gap`       | `0.25rem`  | Between a member's heading and its version and source links |
+| `--pyd-section-title-gap` | `0.125rem` | Between a docstring section title and its content           |
 
 ## Dark mode
 

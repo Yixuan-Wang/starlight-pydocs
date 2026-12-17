@@ -48,6 +48,13 @@
 
     --pyd-radius: 0.25rem;
     --pyd-mono: var(--sl-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+
+    --pyd-member-gap: 3rem;
+    --pyd-nested-member-gap: 2rem;
+    --pyd-group-gap: 4rem;
+    --pyd-nested-group-gap: 3rem;
+    --pyd-heading-gap: 0.25rem;
+    --pyd-section-title-gap: 0.125rem;
   }
 
   /* Dark palette for vanilla sites. Guarded so an explicit light choice wins. */
@@ -100,26 +107,38 @@
   /* -- Members and headings ------------------------------------------------ */
 
   /* Members are separated by space alone: no rule down the side, no hover
-     highlight. The heading and the signature already mark where one starts. */
+     highlight. The heading and the signature already mark where one starts.
+     The gap is set between siblings, so the first member keeps a modest top
+     margin; adjacent margins collapse, so the sibling gap is the larger one. */
   .pyd-member {
-    margin-block: 1.5rem 2rem;
+    margin-block: 1.5rem;
   }
 
+  .pyd-member + .pyd-member {
+    margin-block-start: var(--pyd-member-gap);
+  }
+
+  /* A tint alone marks the target: a side bar would turn the member into a
+     callout box, and an aside inside it into a box within a box. */
   .pyd-member:has(> .pyd-heading:target) {
     padding-block: 0.5rem;
     /* Paint into the page gutters so targeting never narrows a table or signature. */
     margin-inline: -0.75rem;
-    padding-inline: calc(0.75rem - 5px) 0.75rem;
-    border-inline-start: 5px solid var(--pyd-target);
-    border-start-end-radius: 0.5rem;
-    border-end-end-radius: 0.5rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--pyd-radius);
     background: var(--pyd-target-low);
     /* Table scroll shadows paint their covers in --pyd-bg; they must match the tint. */
     --pyd-bg: var(--pyd-target-low);
   }
 
+  /* Class members are far more numerous than top-level ones, so a smaller gap
+     keeps class-heavy pages from stretching. */
   .pyd-member .pyd-member {
     margin-block: 1.25rem;
+  }
+
+  .pyd-member .pyd-member + .pyd-member {
+    margin-block-start: var(--pyd-nested-member-gap);
   }
 
   /* Inline flow, not flex: the name, the badges and the anchor wrap as one run
@@ -162,8 +181,10 @@
   /* -- Badges ------------------------------------------------------------- */
 
   /* The badges are words ("method", "class attribute"), so they keep the
-     heading's own face, but take the host's inline-code tint and padding so a
-     multi-word label still reads as one unit. They flow inline after the name. */
+     heading's own face as muted text, not chips: a chip on every heading is
+     decoration, and the group title above already says most of it. A middle
+     dot separates two badges, since multi-word labels would otherwise run
+     together. They flow inline after the name. */
   .pyd-badges {
     margin-inline-start: 0.5rem;
     color: var(--pyd-text-muted);
@@ -172,18 +193,13 @@
   }
 
   .pyd-badge {
-    display: inline-block;
-    box-sizing: border-box;
-    max-width: 100%;
-    line-height: 1.4;
+    display: inline;
     overflow-wrap: anywhere;
-    padding: 0.125rem 0.375rem;
-    border-radius: var(--pyd-radius);
-    background: var(--sl-color-bg-inline-code, var(--pyd-surface));
   }
 
-  .pyd-badge + .pyd-badge {
-    margin-inline-start: 0.375rem;
+  .pyd-badge + .pyd-badge::before {
+    content: '·' / '';
+    margin-inline: 0.375rem;
   }
 
   .pyd-badge--deprecated {
@@ -348,7 +364,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-block: 0.375rem;
+    /* Close under the heading, so the metadata reads as part of it. */
+    margin-block: var(--pyd-heading-gap) 0.375rem;
     font-size: 0.8125rem;
     color: var(--pyd-text-muted);
   }
@@ -389,9 +406,15 @@
   }
 
   .pyd-section-title {
-    margin-block: 0.75rem 0.375rem;
+    margin-block: 0.75rem var(--pyd-section-title-gap);
     font-weight: 600;
     color: var(--pyd-text);
+  }
+
+  /* Margins collapse, so a larger top margin on the content would override the
+     title's gap. Zeroing it leaves the title in charge. */
+  .pyd-section-title + * {
+    margin-block-start: 0;
   }
 
   .pyd-table-wrap {
@@ -438,6 +461,17 @@
 
   .pyd-param-description code {
     overflow-wrap: anywhere;
+  }
+
+  /* Names, types and defaults are code by position, and the monospace face
+     already says so. A chip on each would put three in every row. */
+  .pyd-param-name code,
+  .pyd-param-type code,
+  .pyd-param-default code,
+  .pyd-values dt code {
+    background: none;
+    padding: 0;
+    border: 0;
   }
 
   .pyd-param-description > :first-child {
@@ -503,12 +537,15 @@
       color: var(--pyd-text-muted);
     }
 
+    /* Even space on both sides of the `=`: without a chip round the value, a
+       trailing no-break space alone reads tighter than the margin before it. */
     .pyd-params .pyd-param-default {
-      margin-inline-start: 0.5em;
+      margin-inline-start: 0.375em;
     }
 
     .pyd-params .pyd-param-default:has(code)::before {
-      content: '=\00a0';
+      content: '=';
+      margin-inline-end: 0.375em;
       color: var(--pyd-text-muted);
     }
 
@@ -612,10 +649,22 @@
   /* -- Member groups, summaries, submodules ------------------------------- */
 
   /* Bigger than the gap between members inside a group, so "Attributes" and
-     "Functions" read as separate blocks. Collapses with the last member's own
-     margin, hence the size. */
+     "Functions" read as separate blocks. Set on both sides, so the first group
+     stands as far from the summary above it as from the next group; the
+     members' own margins collapse into it. */
   .pyd-group {
-    margin-block-end: 4rem;
+    margin-block: var(--pyd-group-gap);
+  }
+
+  /* Inside a class the members sit closer, so its groups do too. */
+  .pyd-member .pyd-group {
+    margin-block: var(--pyd-nested-group-gap);
+  }
+
+  /* A class's last group would otherwise collapse its margin through the class
+     and widen the gap to the next member past --pyd-member-gap. */
+  .pyd-member .pyd-group:last-child {
+    margin-block-end: 0;
   }
 
   .pyd-summary {
@@ -681,12 +730,6 @@
   .pyd-search-input:focus-visible {
     outline: 2px solid var(--pyd-accent);
     outline-offset: 1px;
-  }
-
-  .pyd-search-hint {
-    margin-block: 0.25rem 0;
-    font-size: 0.75rem;
-    color: var(--pyd-text-muted);
   }
 
   .pyd-search-results {

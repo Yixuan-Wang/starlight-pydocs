@@ -86,7 +86,6 @@ describe('STRINGS', () => {
       'searchPlaceholder',
       'searchNoResults',
       'searchResults',
-      'searchHint',
       'onPage',
       'viewSource',
       'bases',

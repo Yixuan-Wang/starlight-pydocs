@@ -80,7 +80,6 @@ export const STRINGS = {
   searchPlaceholder: 'Search classes, functions, attributes…',
   searchNoResults: 'No matching symbols',
   searchResults: 'Results',
-  searchHint: 'Type part of a name or a dotted path',
 
   // Page furniture.
   /** Accessible name of an anchor heading's link, followed by the object path. */

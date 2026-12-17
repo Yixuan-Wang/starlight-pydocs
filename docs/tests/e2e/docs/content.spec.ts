@@ -165,26 +165,25 @@ test.describe('demopkg.report', () => {
 test.describe('the member a URL fragment points at', () => {
   const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
-  test('gets a tinted block and a thick bar in its own colour, apart from hover', async ({ page }) => {
+  test('gets a tint in its own colour and no side bar, apart from hover', async ({ page }) => {
     await page.goto('api/demopkg/report/#demopkg.report.BaseReport');
     const target = member(page, 'demopkg.report.BaseReport');
     const sibling = member(page, 'demopkg.report.Report');
 
     await sibling.locator('> .pyd-heading').hover();
-    await expect(target).toHaveCSS('border-left-width', '5px');
-    await expect(target).not.toHaveCSS('background-color', TRANSPARENT);
-    await expect(sibling).toHaveCSS('border-left-width', '0px');
+    await expect(target).toHaveCSS('border-left-width', '0px');
     await expect(sibling).toHaveCSS('background-color', TRANSPARENT);
 
-    const accent = await page.evaluate(() => {
+    const tint = await page.evaluate(() => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--pyd-accent)';
+      probe.style.backgroundColor = 'var(--pyd-target-low)';
       document.body.append(probe);
-      const colour = getComputedStyle(probe).color;
+      const colour = getComputedStyle(probe).backgroundColor;
       probe.remove();
       return colour;
     });
-    await expect(target).not.toHaveCSS('border-left-color', accent);
+    expect(tint).not.toBe(TRANSPARENT);
+    await expect(target).toHaveCSS('background-color', tint);
   });
 
   test('a method highlights its own block, not the enclosing class', async ({ page }) => {
@@ -192,11 +191,9 @@ test.describe('the member a URL fragment points at', () => {
     const method = member(page, 'demopkg.report.Report.generate');
     const owner = member(page, 'demopkg.report.Report');
 
-    await expect(method).toHaveCSS('border-left-width', '5px');
     await expect(method).not.toHaveCSS('background-color', TRANSPARENT);
-    await expect(owner).toHaveCSS('border-left-width', '0px');
     await expect(owner).toHaveCSS('background-color', TRANSPARENT);
-    await expect(member(page, 'demopkg.report.Report.render')).toHaveCSS('border-left-width', '0px');
+    await expect(member(page, 'demopkg.report.Report.render')).toHaveCSS('background-color', TRANSPARENT);
   });
 });
 

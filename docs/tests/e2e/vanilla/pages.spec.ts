@@ -114,21 +114,20 @@ test('the member a URL fragment points at is highlighted', async ({ page }) => {
   const method = member(page, 'demopkg.Report.generate');
   const owner = member(page, 'demopkg.Report');
 
-  // The enclosing class stays borderless even on hover.
+  // The enclosing class stays untinted even on hover.
   await owner.locator('> .pyd-heading').hover();
-  await expect(method).toHaveCSS('border-left-width', '5px');
-  await expect(method).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(owner).toHaveCSS('border-left-width', '0px');
+  await expect(method).toHaveCSS('border-left-width', '0px');
   await expect(owner).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const targetColour = await method.evaluate((element) => {
+  const tint = await page.evaluate(() => {
     const probe = document.createElement('span');
-    probe.style.color = 'var(--pyd-target)';
-    element.append(probe);
-    const colour = getComputedStyle(probe).color;
+    probe.style.backgroundColor = 'var(--pyd-target-low)';
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return colour;
   });
-  await expect(method).toHaveCSS('border-left-color', targetColour);
+  expect(tint).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(method).toHaveCSS('background-color', tint);
 });
 
 test('the Content Layer loader exposes the API surface as data', async ({ page }) => {
