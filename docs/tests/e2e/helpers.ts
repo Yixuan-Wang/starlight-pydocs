@@ -72,3 +72,32 @@ export async function searchSymbols(page: Page, query: string): Promise<ReturnTy
   await search.input.fill(query);
   return search;
 }
+
+/**
+ * How the member at `dottedPath` is marked as a fragment target: the colour of
+ * the bar beside its heading (`'none'` when it has none) and the animation the
+ * heading runs on arrival.
+ */
+export function targetMark(scope: Scope, dottedPath: string): Promise<{ bar: string; animation: string }> {
+  return member(scope, dottedPath)
+    .locator('> .pyd-heading')
+    .evaluate((heading) => {
+      const bar = getComputedStyle(heading, '::before');
+      return {
+        bar: bar.content === 'none' ? 'none' : bar.backgroundColor,
+        animation: getComputedStyle(heading).animationName,
+      };
+    });
+}
+
+/** A `--pyd-*` colour token, resolved to the `rgb()` form computed styles use. */
+export function resolvedColour(page: Page, token: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = `var(${name})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  }, token);
+}

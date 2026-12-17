@@ -4,6 +4,7 @@ All notable changes to `starlight-pydocs` are recorded here. New work is added u
 
 ## Unreleased
 
+- 💄 The member a URL fragment points at is marked at its heading, with a bar in the gutter and a brief flash, instead of a tint over its whole block. A targeted class no longer tints all of its methods.
 - 🐛 Long headings and badges wrap on narrow screens. Following a fragment link keeps signatures and tables at their original width.
 - 💄 Type links are underlined, linked “Added in” badges show an arrow, and aside titles and deprecation badges have stronger contrast.
 

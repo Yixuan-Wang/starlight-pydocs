@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { member, section, signature } from '../helpers.ts';
+import { member, resolvedColour, section, signature, targetMark } from '../helpers.ts';
 
 test.describe('demopkg.report', () => {
   test.beforeEach(async ({ page }) => {
@@ -165,35 +165,38 @@ test.describe('demopkg.report', () => {
 test.describe('the member a URL fragment points at', () => {
   const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
-  test('gets a tint in its own colour and no side bar, apart from hover', async ({ page }) => {
+  test('is marked at its heading, not tinted as a block', async ({ page }) => {
     await page.goto('api/demopkg/report/#demopkg.report.BaseReport');
     const target = member(page, 'demopkg.report.BaseReport');
-    const sibling = member(page, 'demopkg.report.Report');
 
-    await sibling.locator('> .pyd-heading').hover();
+    await member(page, 'demopkg.report.Report').locator('> .pyd-heading').hover();
+    await expect(target).toHaveCSS('background-color', TRANSPARENT);
     await expect(target).toHaveCSS('border-left-width', '0px');
-    await expect(sibling).toHaveCSS('background-color', TRANSPARENT);
 
-    const tint = await page.evaluate(() => {
-      const probe = document.createElement('span');
-      probe.style.backgroundColor = 'var(--pyd-target-low)';
-      document.body.append(probe);
-      const colour = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return colour;
+    const colour = await resolvedColour(page, '--pyd-target');
+    expect(colour).not.toBe(TRANSPARENT);
+    expect(await targetMark(page, 'demopkg.report.BaseReport')).toEqual({
+      bar: colour,
+      animation: 'pyd-target-flash',
     });
-    expect(tint).not.toBe(TRANSPARENT);
-    await expect(target).toHaveCSS('background-color', tint);
+    expect(await targetMark(page, 'demopkg.report.Report')).toEqual({ bar: 'none', animation: 'none' });
   });
 
-  test('a method highlights its own block, not the enclosing class', async ({ page }) => {
-    await page.goto('api/demopkg/report/#demopkg.report.Report.generate');
-    const method = member(page, 'demopkg.report.Report.generate');
-    const owner = member(page, 'demopkg.report.Report');
+  test('a targeted class leaves its methods unmarked', async ({ page }) => {
+    await page.goto('api/demopkg/report/#demopkg.report.Report');
 
-    await expect(method).not.toHaveCSS('background-color', TRANSPARENT);
-    await expect(owner).toHaveCSS('background-color', TRANSPARENT);
-    await expect(member(page, 'demopkg.report.Report.render')).toHaveCSS('background-color', TRANSPARENT);
+    await expect(member(page, 'demopkg.report.Report')).toHaveCSS('background-color', TRANSPARENT);
+    expect((await targetMark(page, 'demopkg.report.Report')).bar).not.toBe('none');
+    expect(await targetMark(page, 'demopkg.report.Report.generate')).toEqual({ bar: 'none', animation: 'none' });
+    await expect(signature(page, 'demopkg.report.Report.generate')).toHaveCSS('animation-name', 'none');
+  });
+
+  test('a method marks its own heading, not the enclosing class', async ({ page }) => {
+    await page.goto('api/demopkg/report/#demopkg.report.Report.generate');
+
+    expect((await targetMark(page, 'demopkg.report.Report.generate')).bar).not.toBe('none');
+    expect((await targetMark(page, 'demopkg.report.Report')).bar).toBe('none');
+    expect((await targetMark(page, 'demopkg.report.Report.render')).bar).toBe('none');
   });
 });
 

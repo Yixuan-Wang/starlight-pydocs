@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { member, searchSymbols, signature } from '../helpers.ts';
+import { member, resolvedColour, searchSymbols, signature, targetMark } from '../helpers.ts';
 
 /**
  * The plain Astro site in `examples/vanilla`.
@@ -108,26 +108,18 @@ test('narrow pages fit heading badges and preserve content width when targeted',
   await expect(member(page, id).locator('a.pyd-type').first()).toHaveCSS('text-decoration-line', 'underline');
 });
 
-test('the member a URL fragment points at is highlighted', async ({ page }) => {
+test('the member a URL fragment points at is marked at its heading', async ({ page }) => {
   await page.goto('api/demopkg/#demopkg.Report.generate');
 
-  const method = member(page, 'demopkg.Report.generate');
-  const owner = member(page, 'demopkg.Report');
+  // The enclosing class stays unmarked, even on hover.
+  await member(page, 'demopkg.Report').locator('> .pyd-heading').hover();
+  await expect(member(page, 'demopkg.Report')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(member(page, 'demopkg.Report.generate')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  expect(await targetMark(page, 'demopkg.Report')).toEqual({ bar: 'none', animation: 'none' });
 
-  // The enclosing class stays untinted even on hover.
-  await owner.locator('> .pyd-heading').hover();
-  await expect(method).toHaveCSS('border-left-width', '0px');
-  await expect(owner).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const tint = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.backgroundColor = 'var(--pyd-target-low)';
-    document.body.append(probe);
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return colour;
-  });
-  expect(tint).not.toBe('rgba(0, 0, 0, 0)');
-  await expect(method).toHaveCSS('background-color', tint);
+  const colour = await resolvedColour(page, '--pyd-target');
+  expect(colour).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await targetMark(page, 'demopkg.Report.generate')).toEqual({ bar: colour, animation: 'pyd-target-flash' });
 });
 
 test('the Content Layer loader exposes the API surface as data', async ({ page }) => {
