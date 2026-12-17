@@ -32,6 +32,8 @@
     --pyd-border: var(--sl-color-hairline-light, #d8dee4);
     --pyd-accent: var(--sl-color-text-accent, #2563eb);
     --pyd-accent-low: var(--sl-color-accent-low, #dbeafe);
+    /* Relative to each link's own colour, so it needs no dark variant. */
+    --pyd-link-stroke: color-mix(in srgb, currentColor 35%, transparent);
     --pyd-target: var(--sl-color-orange, #d97706);
 
     --pyd-note: var(--sl-color-blue-high, #1e40af);
@@ -316,10 +318,14 @@
     cursor: pointer;
     color: var(--pyd-accent);
     font-size: 0.8125rem;
+    text-decoration-line: underline;
+    text-decoration-color: var(--pyd-link-stroke);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color 125ms;
   }
 
   .pyd-fold-toggle:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
 
   /* The checkbox is invisible, so its focus ring has to land on the label. */
@@ -335,14 +341,16 @@
 
   .pyd-type {
     color: var(--pyd-accent);
-    text-decoration: underline;
+    text-decoration-line: underline;
+    text-decoration-color: var(--pyd-link-stroke);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
+    transition: text-decoration-color 125ms;
   }
 
   .pyd-type:hover,
   .pyd-type:focus-visible {
-    text-decoration-thickness: 2px;
+    text-decoration-color: currentColor;
   }
 
   /* A dashed underline distinguishes links to external inventories. */
